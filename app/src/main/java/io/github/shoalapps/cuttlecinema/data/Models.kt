@@ -101,6 +101,8 @@ data class Version(
     val own: String? = null,
 ) {
     enum class Kind { PLAY, OPEN, UNSUPPORTED }
+
+    val look by lazy(LazyThreadSafetyMode.PUBLICATION) { Look.of(this) }
 }
 
 /** Where you got to in a film or episode. */

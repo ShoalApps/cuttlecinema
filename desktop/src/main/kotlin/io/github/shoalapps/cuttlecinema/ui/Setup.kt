@@ -66,6 +66,7 @@ import io.github.shoalapps.cuttlecinema.data.Settings
 import io.github.shoalapps.cuttlecinema.data.SignInCode
 import io.github.shoalapps.cuttlecinema.data.SourceEntry
 import io.github.shoalapps.cuttlecinema.data.SourceException
+import io.github.shoalapps.cuttlecinema.data.Wish
 import io.github.shoalapps.cuttlecinema.data.typeName
 import io.github.shoalapps.cuttlecinema.player.Languages
 import io.github.shoalapps.cuttlecinema.player.Tracks
@@ -365,6 +366,10 @@ fun SettingsPage(onNuvio: () -> Unit, onLog: () -> Unit) {
                 Toggle("Recognise intros by sound", "For episodes nobody has timed, such as fan edits. Reads the start and end of an episode a second time. What it learns stays on your computer.", s.listenForIntros) { on -> update { it.copy(listenForIntros = on) } }
                 Link("Play every intro again", "Forgets which ones you've seen") { AppGraph.scope.launch { AppGraph.sounds.clear() } }
             }
+        }
+        Group("Streams") {
+            Choices("Best quality", "What plays when you don't pick a stream yourself. If there's nothing in this quality, the next one down.", Wish.QUALITIES.map { q -> if (q == 0) "Any" else if (q == 2160) "4K" else "${q}p" }, Wish.QUALITIES.indexOf(s.streamQuality)) { i -> update { it.copy(streamQuality = Wish.QUALITIES[i]) } }
+            Choices("Largest size", "Larger ones only play by themselves when there's nothing else", Wish.SIZES.map { g -> if (g == 0) "Any" else "$g GB" }, Wish.SIZES.indexOf(s.streamGigabytes)) { i -> update { it.copy(streamGigabytes = Wish.SIZES[i]) } }
         }
         Group("Torrents") { Toggle("Play torrents", "Others can see your internet address, and your computer uploads while you watch", s.torrents) { on -> update { it.copy(torrents = on) } } }
         Group("Help") { Link("Error log", "What went wrong lately, to read or copy. Nothing is sent by itself.", onLog) }

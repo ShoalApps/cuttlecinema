@@ -13,7 +13,6 @@ import io.github.shoalapps.common.player.cast.CastSource
 import io.github.shoalapps.common.player.cast.CastVideo
 import io.github.shoalapps.common.player.cast.Casting
 import io.github.shoalapps.common.player.cast.WebFile
-import io.github.shoalapps.cuttlecinema.data.Alike
 import io.github.shoalapps.cuttlecinema.data.SourceException
 import io.github.shoalapps.cuttlecinema.data.Episode
 import io.github.shoalapps.cuttlecinema.data.Episodes
@@ -47,6 +46,7 @@ import io.github.shoalapps.cuttlecinema.skip.SoundSource
 import io.github.shoalapps.cuttlecinema.torrent.TorrentEngine
 import io.github.shoalapps.cuttlecinema.data.WatchList
 import io.github.shoalapps.cuttlecinema.data.WatchSync
+import io.github.shoalapps.cuttlecinema.data.Wish
 import java.io.File
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
@@ -316,7 +316,7 @@ class PlayerModel(
             }
             fun playable(s: SourceVersions) = s.versions.filter { it.kind == Version.Kind.PLAY && usable(it) }
             // The same add-on first: another's could be another cut or language.
-            val pick = Alike.pick(now, found.filter { it.source.key == from }.flatMap(::playable)) ?: Alike.pick(now, found.flatMap(::playable)) ?: return@launch
+            val pick = wish.alike(now, found.filter { it.source.key == from }.flatMap(::playable)) ?: wish.alike(now, found.flatMap(::playable)) ?: return@launch
             next = Next(episode.key, found, pick).also { fetchNext(it, nearEnd) }
         }
     }
@@ -925,6 +925,10 @@ class PlayerModel(
 
     fun usable(version: Version) = version.kind != Version.Kind.UNSUPPORTED && (!version.torrent || torrentsOn)
 
+    private val wish get() = Wish.of(store.settings.value, network.isActiveNetworkMetered)
+    /** As they're listed: what would be played first comes first. */
+    fun ordered(versions: List<Version>) = wish.order(versions)
+
     /** Something sent from a site starts sooner than a torrent, so torrents only come first when that's all there is. */
     private fun firstPlayable(): Version? {
         val all = versions.flatMap { s -> s.versions.filter { it.kind == Version.Kind.PLAY && usable(it) } }
@@ -932,9 +936,11 @@ class PlayerModel(
         like?.let { like ->
             val source = versions.firstOrNull { it.source.key == likeSource }
             if (source?.loading == true && !likeOver) return null
-            Alike.pick(like, all.filter { it in source?.versions.orEmpty() })?.let { return it }
+            wish.alike(like, all.filter { it in source?.versions.orEmpty() })?.let { return it }
         }
-        return all.firstOrNull { !it.torrent } ?: all.firstOrNull()?.takeIf { !loadingVersions && !loadingPage }
+        val best = wish.order(all.filter { !it.torrent }).firstOrNull() ?: return wish.order(all).firstOrNull()?.takeIf { !loadingVersions && !loadingPage }
+        // A source that hasn't answered yet may have just what's wanted.
+        return best.takeIf { likeOver || !loadingVersions || wish.met(it) }
     }
 
     private fun playIfWaiting() {
@@ -949,7 +955,7 @@ class PlayerModel(
         likeOver = false
         foresee(ask = true)
         likeJob?.cancel()
-        if (like != null) likeJob = scope.launch { delay(LIKE_MS); likeOver = true; playIfWaiting() }
+        likeJob = scope.launch { delay(LIKE_MS); likeOver = true; playIfWaiting() }
         playIfWaiting()
     }
 

@@ -213,7 +213,7 @@ private fun LazyListScope.choices(vm: PlayerModel, onEpisode: () -> Unit) {
 /** One source's versions under its name, with its own progress and its own problems. */
 private fun LazyListScope.sourceVersions(vm: PlayerModel, entry: SourceVersions) {
     val key = entry.source.key
-    val usable = entry.versions.filter(vm::usable)
+    val usable = vm.ordered(entry.versions.filter(vm::usable))
     val unsupported = entry.versions.size - usable.size
     item(key = "h$key") {
         Row(Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {

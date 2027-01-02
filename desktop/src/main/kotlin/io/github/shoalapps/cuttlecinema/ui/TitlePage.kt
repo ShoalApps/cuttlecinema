@@ -228,7 +228,7 @@ fun LazyListScope.streams(vm: PlayerModel) {
 /** One source's versions under its name, with its own progress and its own problems. */
 private fun LazyListScope.from(vm: PlayerModel, entry: SourceVersions) {
     val key = entry.source.key
-    val usable = entry.versions.filter(vm::usable)
+    val usable = vm.ordered(entry.versions.filter(vm::usable))
     item(key = "h$key") {
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(entry.source.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))

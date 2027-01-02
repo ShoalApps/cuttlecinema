@@ -37,6 +37,12 @@ data class Settings(
     val subtitleSecond: String = "",
     /** 0 always shows them, 1 only when the sound is in another language, 2 never. */
     val subtitles: Int = 0,
+    /** The best quality to play by itself, as lines from top to bottom. 0 leaves it to the sources. */
+    val streamQuality: Int = 0,
+    /** The same on mobile data. 0 is no different there. */
+    val streamQualityMobile: Int = 0,
+    /** The largest to play by itself. 0 is any size. */
+    val streamGigabytes: Int = 0,
     val torrents: Boolean = true,
     val torrentsOnMobileData: Boolean = false,
     /** Gets any stream ready, torrents or not, as soon as its page is open. Without it, only for what you were already watching. */
