@@ -25,6 +25,7 @@ and change the volume, F fills the screen, and Settings lists the other keys. Th
 - Puts every source's categories on Home, each in its own row that loads by itself, so a slow source doesn't hold up the rest
 - Merges the same film or episode by its IMDb id and lists every source's versions on its page
 - Lets you reorder sources and hide categories
+- Plays the quality and size you set, going by what each stream says about itself, unless you pick one yourself
 - Carries on where you left off, whichever source you used
 - Hold an episode to play it from the start, pick a stream, or mark it, everything before it or its season as watched
 - Skips intros, recaps and credits, using times from [IntroDB](https://introdb.app). It needs no account. IntroDB is told the

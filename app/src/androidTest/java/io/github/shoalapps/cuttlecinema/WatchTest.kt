@@ -142,6 +142,8 @@ class WatchTest {
                         "MediaSources":[{"Id":"m1","Name":"The good copy","Size":2500000,"MediaStreams":[{"Type":"Video","Codec":"hevc","Width":640,"Height":360}]}]}],"TotalRecordCount":1}""")
                     path == "/beta/catalog/movie/slow.json" -> json("""{"metas":[]}""").setHeadersDelay(30, TimeUnit.SECONDS)
                     path.endsWith("/sync_pull_watch_progress") && elsewhere != null -> json(elsewhere!!)
+                    path == "/alpha/stream/movie/tt1.json" && severalQualities -> json("""{"streams":[{"name":"Alpha 4K","description":"20 GB","url":"${server.url("/broken.mkv")}"},
+                        {"name":"Alpha 1080p HDCAM","url":"${server.url("/broken.mkv")}"},{"name":"Alpha 720p","url":"${server.url("/broken.mkv")}"},{"name":"Alpha 1080p","url":"${server.url("/film.mkv")}"}]}""")
                     path in answers -> json(answers.getValue(path))
                     else -> MockResponse().setResponseCode(if ("broken" in path) 500 else 404)
                 }
@@ -744,6 +746,26 @@ class WatchTest {
             Thread.sleep(1_500)
             assertEquals(asks, asked.count { "/nuvio/" in it })
         } finally { account.gapMs = 60_000 }
+    }
+
+    @Volatile private var severalQualities = false
+
+    @Test fun theWantedQualityPlays() {
+        severalQualities = true
+        addBoth()
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Settings")).performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("settings"), 5_000)
+        compose.onNodeWithTag("settings").performScrollToNode(hasText("Best quality"))
+        shot("25-streams")
+        compose.onAllNodesWithText("1080p")[0].performClick()
+        compose.waitUntil(5_000) { AppGraph.store.settings.value.streamQuality == 1080 }
+        try {
+            instrumentation.runOnMainSync { player.open(io.github.shoalapps.cuttlecinema.data.Title("movie", "The Long Tide", listOf(io.github.shoalapps.cuttlecinema.data.Ref("test", "tt1")), imdb = "tt1")); player.playFirst() }
+            compose.waitUntil(30_000) { player.firstFrame }
+            assertEquals("Alpha 1080p", player.playing?.name)
+            val alpha = player.versions.first { it.source.name == "Alpha" }
+            assertEquals(listOf("Alpha 1080p", "Alpha 720p", "Alpha 4K", "Alpha 1080p HDCAM"), player.ordered(alpha.versions).map { it.name })
+        } finally { instrumentation.runOnMainSync { AppGraph.store.updateSettings { it.copy(streamQuality = 0) } } }
     }
 
     @Test fun nuvioBringsOverWhatIsThere() {

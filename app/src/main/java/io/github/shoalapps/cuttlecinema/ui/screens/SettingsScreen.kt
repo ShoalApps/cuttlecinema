@@ -30,6 +30,7 @@ import io.github.shoalapps.common.expressive.settingsGroup
 import io.github.shoalapps.cuttlecinema.AppGraph
 import kotlinx.coroutines.launch
 import io.github.shoalapps.cuttlecinema.BuildConfig
+import io.github.shoalapps.cuttlecinema.data.Wish
 import io.github.shoalapps.cuttlecinema.player.Tracks
 import io.github.shoalapps.cuttlecinema.ui.components.AS_THE_FILE_HAS_IT
 import io.github.shoalapps.cuttlecinema.ui.components.LanguagePicker
@@ -121,6 +122,12 @@ fun SettingsScreen(onBack: () -> Unit, onLog: () -> Unit, onNuvio: () -> Unit) {
                     row { SettingsToggle("Recognise intros by sound", "For episodes nobody has timed, such as fan edits. Reads the start and end of an episode a second time, only on Wi-Fi. What it learns stays on your phone.", settings.listenForIntros, it) { on -> update { s -> s.copy(listenForIntros = on) } } }
                     row { SettingsLink("Play every intro again", "Forgets which ones you've seen", it) { AppGraph.scope.launch { AppGraph.sounds.clear() } } }
                 }
+            }
+            settingsGroup("Streams") {
+                fun names(all: List<Int>, blank: String) = all.map { q -> if (q == 0) blank else if (q == 2160) "4K" else "${q}p" }
+                row { SettingsChoices("Best quality", "What plays when you don't pick a stream yourself. If there's nothing in this quality, the next one down.", names(Wish.QUALITIES, "Any"), Wish.QUALITIES.indexOf(settings.streamQuality), it) { i -> update { s -> s.copy(streamQuality = Wish.QUALITIES[i]) } } }
+                row { SettingsChoices("On mobile data", null, names(Wish.QUALITIES_MOBILE, "Same"), Wish.QUALITIES_MOBILE.indexOf(settings.streamQualityMobile), it) { i -> update { s -> s.copy(streamQualityMobile = Wish.QUALITIES_MOBILE[i]) } } }
+                row { SettingsChoices("Largest size", "Larger ones only play by themselves when there's nothing else", Wish.SIZES.map { g -> if (g == 0) "Any" else "$g GB" }, Wish.SIZES.indexOf(settings.streamGigabytes), it) { i -> update { s -> s.copy(streamGigabytes = Wish.SIZES[i]) } } }
             }
             settingsGroup("Torrents") {
                 row { SettingsToggle("Play torrents", "Others can see your internet address, and your phone uploads while you watch", settings.torrents, it) { on -> update { s -> s.copy(torrents = on) } } }
